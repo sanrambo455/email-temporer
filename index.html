@@ -1,0 +1,1207 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="E-mail temporer sekali pakai dengan riwayat alamat tersimpan di browser. Satu file index.html, siap di-hosting di luar Muse." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e3b2e'/%3E%3Cpath d='M12 20h40v24H12z' fill='none' stroke='%23f2c14e' stroke-width='4'/%3E%3Cpath d='M12 22l20 14 20-14' fill='none' stroke='%23f2c14e' stroke-width='4'/%3E%3C/svg%3E" />
+<title>E-mail Temporer — Riwayat Tersimpan, Siap Hosting Sendiri</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#eef2ee; --bg-2:#e2eae2; --card:#fbfcfa; --card-2:#f1f5ef;
+    --ink:#16241d; --ink-2:#4c5d53; --ink-3:#7c8c81;
+    --line:#d7e0d5; --line-2:#c3d2c2;
+    --pine:#0e3b2e; --pine-2:#14532d; --pine-ink:#eaf4ec;
+    --accent:#b7791f; --accent-2:#f2c14e; --accent-ink:#2a1d02;
+    --good:#177245; --bad:#b3261e; --bad-bg:#fbeae8;
+    --chip:#e6efe4; --shadow:0 10px 30px rgba(14,59,46,.10);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b120e; --bg-2:#0f1a13; --card:#141f17; --card-2:#1a2820;
+      --ink:#e8f0e9; --ink-2:#a9bcab; --ink-3:#7d927f;
+      --line:#26362a; --line-2:#33493a;
+      --pine:#0d2f24; --pine-2:#11402f; --pine-ink:#eaf4ec;
+      --accent:#f2c14e; --accent-2:#f2c14e; --accent-ink:#2a1d02;
+      --good:#4cc38a; --bad:#ff8a80; --bad-bg:#3a1d1a;
+      --chip:#1e3025; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(900px 420px at 85% -120px, var(--bg-2), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{
+    outline:3px solid var(--accent-2); outline-offset:2px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 56px}
+  svg.ic{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;padding:20px 0 16px;flex-wrap:wrap}
+  .mark{width:46px;height:46px;border-radius:13px;background:var(--pine);display:grid;place-items:center;color:var(--accent-2);flex:none}
+  .mark svg{width:26px;height:26px}
+  .brand h1{font-size:1.28rem;margin:0;letter-spacing:-.01em}
+  .brand p{margin:0;color:var(--ink-2);font-size:.9rem}
+  .topbar .spacer{flex:1}
+  .save-badge{display:inline-flex;align-items:center;gap:8px;background:var(--chip);border:1px solid var(--line);
+    padding:8px 12px;border-radius:999px;font-size:.85rem;font-weight:600;min-height:40px}
+  .save-badge .dot{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}
+  .save-badge.off .dot{background:var(--bad)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+    padding:10px 16px;border-radius:12px;border:1px solid var(--line-2);
+    background:var(--card);font-weight:650;font-size:.95rem;text-decoration:none;color:var(--ink)}
+  .btn:hover{border-color:var(--ink-3)}
+  .btn.primary{background:var(--accent-2);border-color:var(--accent-2);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn.pine{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+  .btn.ghost{background:transparent}
+  .btn.small{min-height:40px;padding:7px 12px;font-size:.88rem;border-radius:10px}
+  .btn.danger{color:var(--bad)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+  @media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .brand{flex:1 1 220px;min-width:0}
+  .col{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+  .col>*{min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card .pad{padding:20px}
+  .card h2{margin:0 0 4px;font-size:1.08rem;letter-spacing:-.01em}
+  .card .sub{margin:0;color:var(--ink-2);font-size:.92rem}
+
+  /* ---------- address hero ---------- */
+  .hero{background:linear-gradient(135deg,var(--pine) 0%,var(--pine-2) 100%);color:var(--pine-ink);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;
+    border:36px solid rgba(242,193,78,.14);pointer-events:none}
+  .hero .label{font-size:.82rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#bcd8c2;margin:0 0 8px}
+  .address{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:clamp(1.15rem,3.4vw,1.65rem);font-weight:700;word-break:break-all;margin:0 0 16px;position:relative;z-index:1}
+  .hero .row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+  .hero .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.35);color:var(--pine-ink)}
+  .hero .btn.primary{background:var(--accent-2);border-color:var(--accent-2);color:var(--accent-ink)}
+  .hero .meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:.88rem;color:#cfe4d3;position:relative;z-index:1}
+  .hero .meta b{color:#fff}
+  .pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cc38a;margin-right:6px;vertical-align:1px}
+  .pulse.busy{background:var(--accent-2);animation:blink 1s infinite alternate}
+  .pulse.err{background:#ff8a80}
+  @keyframes blink{from{opacity:.35}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.pulse.busy{animation:none}html{scroll-behavior:auto}}
+  .warn{margin:16px 0 0;font-size:.88rem;color:#f5dfae;position:relative;z-index:1;max-width:62ch}
+
+  /* toggle */
+  .toggle{display:inline-flex;align-items:center;gap:9px;cursor:pointer;min-height:44px;padding:0 6px;font-weight:600;font-size:.92rem}
+  .toggle input{width:24px;height:24px;flex:none;accent-color:#4cc38a;cursor:pointer;margin:0}
+
+  /* ---------- create ---------- */
+  .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;background:var(--card-2);border:1px solid var(--line);
+    border-radius:14px;padding:6px;margin:14px 0}
+  .seg button{border:0;background:transparent;border-radius:10px;padding:10px 8px;min-height:48px;text-align:left;min-width:0}
+  .seg button b{display:block;font-size:.95rem}
+  .seg button span{display:block;font-size:.8rem;color:var(--ink-2)}
+  .seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.10);outline:1px solid var(--line-2)}
+  .fieldrow{display:flex;gap:10px;flex-wrap:wrap}
+  .field{flex:1 1 220px;display:flex;align-items:stretch;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--card)}
+  .field input{flex:1;min-width:0;border:0;background:transparent;padding:11px 12px;min-height:46px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+  .field input:focus{outline:none}
+  .field:focus-within{outline:3px solid var(--accent-2);outline-offset:2px}
+  .field .suffix{display:flex;align-items:center;padding:0 12px;background:var(--card-2);color:var(--ink-2);
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;border-left:1px solid var(--line)}
+  .field select{border:0;background:var(--card-2);padding:0 8px;min-height:46px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;max-width:46%}
+  .hint{font-size:.86rem;color:var(--ink-2);margin:10px 0 0}
+  .formerr{display:none;margin-top:10px;background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:10px 12px;font-size:.9rem;font-weight:600}
+  .formerr.show{display:block}
+
+  /* ---------- inbox ---------- */
+  .inbox-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .inbox-head h2{margin:0}
+  .count{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700}
+  .inbox-head .spacer{flex:1}
+  .msglist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .msg{width:100%;text-align:left;display:flex;gap:12px;align-items:flex-start;background:var(--card-2);
+    border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-height:56px}
+  .msg:hover{border-color:var(--line-2)}
+  .msg .avatar{width:38px;height:38px;border-radius:11px;background:var(--pine);color:var(--accent-2);
+    display:grid;place-items:center;font-weight:800;flex:none}
+  .msg .body{flex:1;min-width:0}
+  .msg .from{font-weight:700;font-size:.93rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg .subject{color:var(--ink-2);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg .when{font-size:.8rem;color:var(--ink-3);flex:none;text-align:right}
+  .msg .unread{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none;margin-top:6px}
+  .msg.read .from{font-weight:600}
+  .empty{text-align:center;padding:34px 18px;color:var(--ink-2)}
+  .empty .big{font-size:1.02rem;font-weight:700;color:var(--ink);margin:0 0 4px}
+  .empty p{margin:0;font-size:.92rem}
+  .waiting{display:inline-flex;gap:6px;margin-bottom:14px}
+  .waiting i{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:blink 1.1s infinite alternate}
+  .waiting i:nth-child(2){animation-delay:.25s}.waiting i:nth-child(3){animation-delay:.5s}
+  @media (prefers-reduced-motion:reduce){.waiting i{animation:none}}
+  .banner{display:none;margin-top:14px;background:var(--bad-bg);color:var(--bad);border-radius:12px;
+    padding:12px 14px;font-size:.92rem;font-weight:600;align-items:center;gap:10px;flex-wrap:wrap}
+  .banner.show{display:flex}
+  .banner .btn{margin-left:auto}
+
+  /* message view */
+  .msgview[hidden]{display:none}
+  .msgview h3{margin:12px 0 2px;font-size:1.15rem;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .msgview .fromline{color:var(--ink-2);font-size:.9rem;margin:0 0 14px;overflow-wrap:anywhere}
+  .otpbox{background:var(--pine);color:var(--pine-ink);border-radius:14px;padding:16px;margin:0 0 14px}
+  .otpbox p{margin:0 0 10px;font-size:.85rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#bcd8c2}
+  .otpchips{display:flex;gap:10px;flex-wrap:wrap}
+  .otpchip{background:var(--accent-2);color:var(--accent-ink);border:0;border-radius:12px;min-height:52px;
+    padding:8px 18px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.35rem;font-weight:800;letter-spacing:.14em}
+  .links{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .msgbody{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card-2);border:1px solid var(--line);
+    border-radius:14px;padding:16px;font-size:.94rem;max-height:480px;overflow:auto}
+  .msgview .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* ---------- history ---------- */
+  .histlist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .hist{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--card-2)}
+  .hist.current{border-color:var(--accent);background:var(--card)}
+  .hist .addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;font-weight:700;word-break:break-all}
+  .hist .meta{font-size:.8rem;color:var(--ink-3);margin:2px 0 9px}
+  .hist .row{display:flex;gap:7px;flex-wrap:wrap}
+  .tag{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;
+    padding:1px 8px;font-size:.74rem;font-weight:700;vertical-align:1px}
+  .tag.now{background:var(--accent-2);border-color:var(--accent-2);color:var(--accent-ink)}
+  .histtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .storage-note{font-size:.87rem;color:var(--ink-2);margin:12px 0 0}
+
+  /* ---------- hosting guide ---------- */
+  .guide{margin-top:18px}
+  .guide .pad{padding:24px}
+  .guide h2{font-size:1.3rem}
+  .dlrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card-2);
+    border:1px dashed var(--line-2);border-radius:14px;padding:16px;margin:16px 0 20px}
+  .dlrow .file{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:1.02rem}
+  .dlrow p{margin:2px 0 0;color:var(--ink-2);font-size:.9rem;max-width:56ch}
+  .routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  @media (max-width:920px){.routes{grid-template-columns:minmax(0,1fr)}}
+  .route{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--card-2);display:flex;flex-direction:column}
+  .route.rec{border-color:var(--accent);background:var(--card)}
+  .route h3{margin:0 0 2px;font-size:1.05rem}
+  .route .for{margin:0 0 12px;color:var(--ink-2);font-size:.88rem}
+  .route ol{margin:0 0 14px;padding-left:20px;font-size:.92rem;display:grid;gap:7px}
+  .route .btn{margin-top:auto;align-self:flex-start}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--chip);
+    border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+  .checklist{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:9px;font-size:.94rem}
+  .checklist li{display:flex;gap:10px;align-items:flex-start}
+  .checklist svg{color:var(--good);margin-top:3px}
+  details{border-top:1px solid var(--line);padding:13px 2px}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+  details p{margin:8px 0 2px;color:var(--ink-2);font-size:.93rem;max-width:78ch}
+  .faq{margin-top:22px}
+  .faq h3{margin:0 0 8px;font-size:1.05rem}
+  footer{margin-top:26px;color:var(--ink-3);font-size:.86rem;text-align:center}
+  footer a{color:var(--ink-2);padding:8px 2px;display:inline-block}
+
+  .toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--pine);color:var(--pine-ink);font-weight:650;font-size:.93rem;
+    padding:12px 18px;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.28);opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;z-index:50;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 21h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v6H5V5h6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H5z"/><path d="M8 3v5h8V3"/><rect x="8" y="14" width="8" height="7"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="mark" aria-hidden="true"><svg class="ic"><use href="#i-mail"/></svg></div>
+    <div class="brand">
+      <h1>E-mail Temporer</h1>
+      <p>Alamat sekali pakai, riwayatnya tersimpan di browsermu.</p>
+    </div>
+    <div class="spacer"></div>
+    <span class="save-badge" id="saveBadge"><span class="dot"></span><span data-scrub-text>Memeriksa penyimpanan…</span></span>
+    <button class="btn primary" id="downloadTop" type="button"><svg class="ic"><use href="#i-download"/></svg>Unduh untuk hosting</button>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <!-- alamat aktif -->
+      <section class="hero" aria-label="Alamat e-mail aktif">
+        <p class="label">Alamat aktifmu</p>
+        <p class="address" id="activeAddress" data-scrub-address>menyiapkan alamat…</p>
+        <div class="row">
+          <button class="btn primary" id="copyAddress" type="button"><svg class="ic"><use href="#i-copy"/></svg>Salin alamat</button>
+          <button class="btn" id="randomAddress" type="button"><svg class="ic"><use href="#i-shuffle"/></svg>Alamat acak baru</button>
+          <button class="btn" id="refreshNow" type="button"><svg class="ic"><use href="#i-refresh"/></svg>Cek pesan</button>
+          <label class="toggle">
+            <input type="checkbox" id="autoRefresh" checked />
+            Cek otomatis
+          </label>
+        </div>
+        <div class="meta">
+          <span><span class="pulse" id="statusDot"></span><b id="statusText" data-scrub-text>Menyiapkan…</b></span>
+          <span>Penyedia: <b id="providerName" data-scrub-text>—</b></span>
+          <span>Terakhir dicek: <b id="lastChecked" data-scrub-text>—</b></span>
+        </div>
+        <p class="warn">Kotak masuk ini publik: siapa pun yang tahu alamatnya bisa ikut membaca. Pakai alamat acak yang panjang, dan jangan gunakan untuk akun penting, perbankan, atau pemulihan kata sandi utama.</p>
+      </section>
+
+      <!-- buat alamat -->
+      <section class="card" aria-label="Buat alamat">
+        <div class="pad">
+          <h2>Buat atau pakai alamat lain</h2>
+          <p class="sub">Pilih penyedia, lalu buat nama sendiri atau acak. Alamat yang pernah dipakai tersimpan di riwayat.</p>
+          <div class="seg" role="group" aria-label="Pilih penyedia">
+            <button type="button" id="provMaildrop" aria-pressed="true">
+              <b>Maildrop</b><span>@maildrop.cc · maks. 10 pesan, dibersihkan setelah ±24 jam tanpa pesan baru</span>
+            </button>
+            <button type="button" id="provSecmail" aria-pressed="false">
+              <b>1SecMail</b><span>banyak pilihan domain · pesan kedaluwarsa ±1 jam</span>
+            </button>
+          </div>
+          <form id="customForm">
+            <div class="fieldrow">
+              <div class="field">
+                <input id="customName" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+                       placeholder="nama-alamatmu" aria-label="Nama alamat custom" maxlength="60" />
+                <span class="suffix" id="domainSuffix">@maildrop.cc</span>
+                <select id="domainSelect" aria-label="Pilih domain" hidden></select>
+              </div>
+              <button class="btn pine" type="submit">Pakai alamat ini</button>
+              <button class="btn" type="button" id="randomHere"><svg class="ic"><use href="#i-shuffle"/></svg>Acak</button>
+            </div>
+          </form>
+          <p class="hint" id="providerHint">Nama custom yang gampang ditebak (mis. namamu sendiri) berarti orang lain bisa ikut membuka kotak masuknya. Untuk OTP, lebih aman pakai alamat acak.</p>
+          <div class="formerr" id="formError" role="alert" data-scrub></div>
+        </div>
+      </section>
+
+      <!-- inbox -->
+      <section class="card" aria-label="Kotak masuk">
+        <div class="pad">
+          <div class="inbox-head">
+            <h2>Kotak masuk</h2>
+            <span class="count" id="inboxCount" data-scrub-text>0 pesan</span>
+            <div class="spacer"></div>
+            <button class="btn small ghost" id="refreshInbox" type="button"><svg class="ic"><use href="#i-refresh"/></svg>Muat ulang</button>
+          </div>
+          <div class="banner" id="inboxError" role="alert">
+            <span id="inboxErrorText" data-scrub-text></span>
+            <button class="btn small" id="retryInbox" type="button">Coba lagi</button>
+          </div>
+          <div id="inboxArea" data-scrub>
+            <div class="empty"><p class="big">Menyiapkan kotak masuk…</p></div>
+          </div>
+
+          <!-- baca pesan -->
+          <div class="msgview" id="msgView" hidden>
+            <button class="btn small ghost" id="backToInbox" type="button"><svg class="ic"><use href="#i-back"/></svg>Kembali ke kotak masuk</button>
+            <div data-scrub id="msgContent"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- riwayat -->
+    <aside class="col">
+      <section class="card" aria-label="Riwayat alamat tersimpan">
+        <div class="pad">
+          <h2>Riwayat tersimpan</h2>
+          <p class="sub">Alamatmu tetap ada setelah refresh atau tutup halaman — tersimpan di browser ini, di domain ini.</p>
+          <ul class="histlist" id="historyList" data-scrub></ul>
+          <div class="histtools">
+            <button class="btn small" id="exportHistory" type="button"><svg class="ic"><use href="#i-download"/></svg>Ekspor cadangan</button>
+            <button class="btn small" id="importHistory" type="button"><svg class="ic"><use href="#i-upload"/></svg>Impor</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden aria-label="Pilih file cadangan riwayat" />
+            <button class="btn small danger" id="clearHistory" type="button"><svg class="ic"><use href="#i-trash"/></svg><span>Hapus semua</span></button>
+          </div>
+          <p class="storage-note" id="storageNote" data-scrub-text></p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Yang tersimpan dan yang tidak">
+        <div class="pad">
+          <h2>Yang tersimpan, yang tidak</h2>
+          <ul class="checklist">
+            <li><svg class="ic"><use href="#i-check"/></svg><span><b>Alamat &amp; riwayat</b> tersimpan di browser pengunjung. Tiap pengunjung punya riwayatnya sendiri, tidak tercampur.</span></li>
+            <li><svg class="ic"><use href="#i-check"/></svg><span><b>Pesan</b> tetap milik penyedia dan kedaluwarsa: Maildrop membersihkan kotak setelah ±24 jam tanpa pesan baru (maks. 10 pesan), 1SecMail ±1 jam.</span></li>
+            <li><svg class="ic"><use href="#i-check"/></svg><span><b>Tanpa database &amp; tanpa server.</b> Karena itu hostingnya bisa gratis dan tidak ada data pengunjung yang kamu simpan.</span></li>
+          </ul>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- panduan hosting -->
+  <section class="card guide" aria-label="Panduan hosting di luar Muse">
+    <div class="pad">
+      <h2>Hosting di luar Muse</h2>
+      <p class="sub">Seluruh website ini adalah <b>satu file</b>. Unduh, unggah ke hosting statis gratis, selesai — tidak perlu database, tidak perlu build, tidak perlu domain berbayar untuk mulai.</p>
+
+      <div class="dlrow">
+        <div style="flex:1 1 280px">
+          <div class="file">index.html</div>
+          <p>File hasil unduhan bersih: riwayat dan alamatmu <b>tidak</b> ikut terbawa ke dalamnya, jadi aman diunggah publik. Setiap pengunjung mulai dengan alamat dan riwayatnya sendiri.</p>
+        </div>
+        <button class="btn primary" id="downloadGuide" type="button"><svg class="ic"><use href="#i-download"/></svg>Unduh index.html</button>
+      </div>
+
+      <div class="routes">
+        <article class="route rec">
+          <h3>Netlify Drop <span class="tag now">Paling cepat</span></h3>
+          <p class="for">Gratis, tanpa Git, online dalam hitungan menit.</p>
+          <ol>
+            <li>Unduh <code>index.html</code>, lalu taruh di folder baru, mis. folder <code>email-temporer</code>.</li>
+            <li>Login atau daftar gratis di Netlify, lalu buka halaman Drop.</li>
+            <li>Seret folder tadi ke area Drop. Website langsung online di alamat <code>*.netlify.app</code>.</li>
+            <li>Pilih <b>Customize</b> untuk mengganti namanya, mis. <code>emailku.netlify.app</code>.</li>
+            <li>Untuk update nanti: seret folder baru ke area deploy di halaman proyekmu.</li>
+          </ol>
+          <a class="btn pine" href="https://app.netlify.com/drop" target="_blank" rel="noopener">Buka Netlify Drop<svg class="ic"><use href="#i-ext"/></svg></a>
+        </article>
+
+        <article class="route">
+          <h3>Cloudflare Pages</h3>
+          <p class="for">Gratis, bandwidth lega, cocok kalau nanti pakai domain sendiri.</p>
+          <ol>
+            <li>Buat akun Cloudflare gratis, buka dashboard.</li>
+            <li>Masuk <b>Workers &amp; Pages</b> → <b>Create application</b> → <b>Get started</b> → <b>Drag and drop your files</b>.</li>
+            <li>Beri nama proyek — nama itu jadi alamatmu: <code>namamu.pages.dev</code>.</li>
+            <li>Seret folder berisi <code>index.html</code> (atau file ZIP-nya), lalu <b>Deploy site</b>.</li>
+            <li>Update: buka proyeknya → <b>Create a new deployment</b> → unggah ulang.</li>
+          </ol>
+          <a class="btn" href="https://developers.cloudflare.com/pages/get-started/direct-upload/" target="_blank" rel="noopener">Panduan resmi Cloudflare<svg class="ic"><use href="#i-ext"/></svg></a>
+        </article>
+
+        <article class="route">
+          <h3>Hosting / cPanel / GitHub Pages</h3>
+          <p class="for">Kalau kamu sudah punya hosting atau domain sendiri.</p>
+          <ol>
+            <li><b>cPanel:</b> buka File Manager → folder <code>public_html</code> (atau folder subdomainmu) → unggah <code>index.html</code>.</li>
+            <li><b>GitHub Pages:</b> buat repository publik, unggah <code>index.html</code>, aktifkan Pages di Settings.</li>
+            <li>Pastikan file bernama persis <code>index.html</code> dan berada di folder teratas.</li>
+            <li>Buka domainmu — halaman ini langsung jadi halaman utamanya.</li>
+          </ol>
+          <p class="for" style="margin:0">Tidak ada file lain yang dibutuhkan. CSS dan JavaScript sudah menyatu di dalam satu file ini.</p>
+        </article>
+      </div>
+
+      <h3 style="margin:24px 0 4px;font-size:1.05rem">Setelah online, cek tiga hal ini</h3>
+      <ul class="checklist">
+        <li><svg class="ic"><use href="#i-check"/></svg><span>Salin alamat aktif, kirim e-mail uji ke alamat itu dari e-mail lain, dan pastikan pesannya muncul (cek otomatis tiap 15 detik).</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span>Refresh halaman dan tutup-buka tab-nya: alamat aktif dan riwayat harus tetap sama. Itulah bukti penyimpanannya bekerja di domain barumu.</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span>Klik <b>Ekspor cadangan</b> di riwayat dan simpan file JSON-nya. Itu bekalmu kalau pindah domain atau ganti browser — tinggal <b>Impor</b> di tempat baru.</span></li>
+      </ul>
+
+      <div class="faq">
+        <h3>Sering ditanyakan</h3>
+        <details>
+          <summary>Kenapa tidak perlu database?</summary>
+          <p>Karena yang disimpan adalah riwayat alamat milik masing-masing pengunjung, dan itu disimpan di browser mereka sendiri (localStorage). Kamu tidak menyimpan data siapa pun di server, jadi tidak ada database yang perlu dirawat atau dibayar. Konsekuensinya: riwayat terikat pada browser dan domain — ganti HP atau ganti domain berarti mulai baru, kecuali kamu memindahkan cadangannya lewat Ekspor/Impor.</p>
+        </details>
+        <details>
+          <summary>Bisa tersimpan lintas perangkat, seperti login akun?</summary>
+          <p>Bisa, tapi itu tahap berikutnya: perlu backend, database, dan sistem login di hostingmu (mis. Supabase/Firebase + hosting statis ini). Versi satu file ini sengaja dibuat tanpa itu supaya gratis dan langsung jalan. Kalau nanti mau versi akun, fondasi tampilannya bisa dipakai ulang.</p>
+        </details>
+        <details>
+          <summary>Kalau pengunjung menghapus data browser, riwayatnya hilang?</summary>
+          <p>Ya. Mode incognito/private juga tidak menyimpan riwayat setelah ditutup. Itu sifat penyimpanan di browser. Alamatnya sendiri tidak hilang dari penyedia — selama masih ingat alamatnya, tinggal ketik lagi di kolom alamat custom untuk membuka kotak masuk yang sama (selama pesannya belum kedaluwarsa).</p>
+        </details>
+        <details>
+          <summary>Bisa pakai domain sendiri?</summary>
+          <p>Bisa. Di Netlify atau Cloudflare Pages, tambahkan custom domain dari pengaturan proyek, lalu arahkan DNS domainmu sesuai petunjuk mereka. Ingat: riwayat yang tersimpan di alamat lama tidak otomatis pindah ke domain baru — ekspor dulu, lalu impor di domain baru.</p>
+        </details>
+        <details>
+          <summary>Apakah ini aman untuk menerima OTP?</summary>
+          <p>Untuk pendaftaran layanan biasa, umumnya cukup — apalagi dengan alamat acak panjang yang sulit ditebak. Tapi kotak masuk temporer pada dasarnya publik bagi siapa pun yang tahu alamatnya, jadi jangan pernah pakai untuk perbankan, e-wallet, atau akun utama. Ambil kodenya, lalu tinggalkan alamatnya.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Kotak masuk disediakan oleh <a href="https://maildrop.cc/" target="_blank" rel="noopener">Maildrop</a> dan 1SecMail.
+    Halaman ini hanya menampilkan pesan sebagai teks aman — HTML dari pengirim tidak dijalankan.
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" data-scrub></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= penyimpanan ================= */
+  var STORE_KEY = "email-temporer-hosting-v1";
+  var storageOK = false;
+  var memoryStore = null;
+  try {
+    var probe = "__probe__" + Date.now();
+    window.localStorage.setItem(probe, "1");
+    window.localStorage.removeItem(probe);
+    storageOK = true;
+  } catch (e) { storageOK = false; }
+
+  function loadState(){
+    try {
+      var raw = storageOK ? window.localStorage.getItem(STORE_KEY) : memoryStore;
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !Array.isArray(s.addresses)) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function saveState(){
+    try {
+      var raw = JSON.stringify(state);
+      if (storageOK) window.localStorage.setItem(STORE_KEY, raw);
+      else memoryStore = raw;
+    } catch (e) { /* kuota penuh / diblokir: abaikan, aplikasi tetap jalan */ }
+  }
+
+  /* ================= state ================= */
+  var state = loadState() || { addresses: [], currentId: null, autoRefresh: true };
+  if (typeof state.autoRefresh !== "boolean") state.autoRefresh = true;
+  var selectedProvider = "maildrop";       // penyedia untuk form buat alamat
+  var secmailDomains = ["1secmail.com", "1secmail.org", "1secmail.net"];
+  var messages = [];                        // pesan alamat aktif
+  var knownIds = null;                      // untuk deteksi pesan baru
+  var openMessageId = null;
+  var fetching = false;
+  var pollTimer = null;
+
+  /* ================= elemen ================= */
+  function $(id){ return document.getElementById(id); }
+  var el = {
+    saveBadge: $("saveBadge"), activeAddress: $("activeAddress"),
+    copyAddress: $("copyAddress"), randomAddress: $("randomAddress"),
+    refreshNow: $("refreshNow"), refreshInbox: $("refreshInbox"),
+    autoRefresh: $("autoRefresh"), statusDot: $("statusDot"),
+    statusText: $("statusText"), providerName: $("providerName"),
+    lastChecked: $("lastChecked"),
+    provMaildrop: $("provMaildrop"), provSecmail: $("provSecmail"),
+    customForm: $("customForm"), customName: $("customName"),
+    domainSuffix: $("domainSuffix"), domainSelect: $("domainSelect"),
+    providerHint: $("providerHint"), formError: $("formError"),
+    randomHere: $("randomHere"),
+    inboxCount: $("inboxCount"), inboxArea: $("inboxArea"),
+    inboxError: $("inboxError"), inboxErrorText: $("inboxErrorText"),
+    retryInbox: $("retryInbox"),
+    msgView: $("msgView"), msgContent: $("msgContent"), backToInbox: $("backToInbox"),
+    historyList: $("historyList"), storageNote: $("storageNote"),
+    exportHistory: $("exportHistory"), importHistory: $("importHistory"),
+    importFile: $("importFile"), clearHistory: $("clearHistory"),
+    toast: $("toast")
+  };
+
+  /* ================= util ================= */
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  var toastTimer = null;
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove("show"); }, 2600);
+  }
+  function copyText(text, okMsg){
+    function done(){ toast(okMsg || "Tersalin."); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { toast("Gagal menyalin — salin manual ya."); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+  function downloadBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  function fetchJSON(url, options, timeoutMs){
+    options = options || {};
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    if (ctrl) options.signal = ctrl.signal;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs || 12000) : null;
+    return fetch(url, options).then(function(res){
+      if (timer) clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }, function(err){
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function timeAgo(iso){
+    var t = Date.parse(iso);
+    if (isNaN(t)) return "";
+    var diff = Math.max(0, Date.now() - t);
+    var m = Math.floor(diff / 60000);
+    if (m < 1) return "baru saja";
+    if (m < 60) return m + " mnt lalu";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + " jam lalu";
+    return Math.floor(h / 24) + " hari lalu";
+  }
+  function fmtDate(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || "");
+    try {
+      return d.toLocaleString("id-ID", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    } catch (e) { return d.toLocaleString(); }
+  }
+  function fmtClock(ts){
+    var d = new Date(ts);
+    try { return d.toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit", second:"2-digit" }); }
+    catch (e) { return d.toLocaleTimeString(); }
+  }
+
+  var WORDS = ["pinus","embun","kabin","hutan","danau","senja","pagi","kopi","lentera","jembatan",
+               "sungai","daun","ranting","awan","bintang","bulan","kabut","teras","kayu","angin"];
+  function randomName(){
+    function pick(){ return WORDS[Math.floor(Math.random() * WORDS.length)]; }
+    var digits = String(Math.floor(1000 + Math.random() * 9000));
+    var letters = "abcdefghjkmnpqrstuvwxyz";
+    var tail = letters[Math.floor(Math.random()*letters.length)] + letters[Math.floor(Math.random()*letters.length)];
+    var a = pick(), b = pick();
+    if (b === a) b = pick();
+    return a + "-" + b + "-" + digits + tail;
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  /* ================= alamat ================= */
+  function providerLabel(p){ return p === "maildrop" ? "Maildrop" : "1SecMail"; }
+  function current(){
+    for (var i = 0; i < state.addresses.length; i++)
+      if (state.addresses[i].id === state.currentId) return state.addresses[i];
+    return state.addresses[0] || null;
+  }
+  function addAddress(provider, address, activate){
+    address = address.toLowerCase();
+    var found = null;
+    state.addresses.forEach(function(a){
+      if (a.provider === provider && a.address === address) found = a;
+    });
+    if (!found) {
+      found = { id: uid(), provider: provider, address: address,
+                createdAt: Date.now(), lastUsedAt: Date.now(), seen: [] };
+      state.addresses.unshift(found);
+      if (state.addresses.length > 50) state.addresses.length = 50;
+    }
+    found.lastUsedAt = Date.now();
+    if (activate) state.currentId = found.id;
+    saveState();
+    return found;
+  }
+  function activateAddress(id){
+    var a = null;
+    state.addresses.forEach(function(x){ if (x.id === id) a = x; });
+    if (!a) return;
+    a.lastUsedAt = Date.now();
+    state.currentId = a.id;
+    saveState();
+    closeMessage();
+    messages = []; knownIds = null;
+    renderAll();
+    refreshInbox(true);
+  }
+  function makeRandom(provider){
+    var domain = provider === "maildrop" ? "maildrop.cc" : (el.domainSelect.value || secmailDomains[0]);
+    var addr = randomName() + "@" + domain;
+    addAddress(provider, addr, true);
+    closeMessage();
+    messages = []; knownIds = null;
+    renderAll();
+    refreshInbox(true);
+    toast("Alamat acak baru siap: " + addr);
+  }
+
+  /* ================= penyedia ================= */
+  function maildropQuery(query, variables){
+    return fetchJSON("https://api.maildrop.cc/graphql", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: query, variables: variables || {} })
+    }).then(function(json){
+      if (json.errors && json.errors.length) throw new Error(json.errors[0].message || "Maildrop error");
+      return json.data;
+    });
+  }
+  function splitAddress(address){
+    var at = address.lastIndexOf("@");
+    return { login: address.slice(0, at), domain: address.slice(at + 1) };
+  }
+  function listMessages(addr){
+    if (addr.provider === "maildrop") {
+      var login = splitAddress(addr.address).login;
+      return maildropQuery(
+        "query($m:String!){ inbox(mailbox:$m){ id headerfrom mailfrom subject date } }",
+        { m: login }
+      ).then(function(data){
+        return (data.inbox || []).map(function(m){
+          return { id: String(m.id), from: m.headerfrom || m.mailfrom || "(tanpa pengirim)",
+                   subject: m.subject || "(tanpa subjek)", date: m.date };
+        });
+      });
+    }
+    var p = splitAddress(addr.address);
+    return fetchJSON("https://www.1secmail.com/api/v1/?action=getMessages&login=" +
+      encodeURIComponent(p.login) + "&domain=" + encodeURIComponent(p.domain)
+    ).then(function(list){
+      if (!Array.isArray(list)) throw new Error("Respons 1SecMail tidak dikenal");
+      return list.map(function(m){
+        return { id: String(m.id), from: m.from || "(tanpa pengirim)",
+                 subject: m.subject || "(tanpa subjek)", date: m.date };
+      });
+    });
+  }
+  function readMessage(addr, id){
+    if (addr.provider === "maildrop") {
+      var login = splitAddress(addr.address).login;
+      return maildropQuery(
+        "query($m:String!,$id:String!){ message(mailbox:$m,id:$id){ id headerfrom mailfrom subject date html data } }",
+        { m: login, id: id }
+      ).then(function(data){
+        if (!data.message) throw new Error("Pesan sudah tidak ada (mungkin kedaluwarsa).");
+        var m = data.message;
+        return { id: String(m.id), from: m.headerfrom || m.mailfrom || "(tanpa pengirim)",
+                 subject: m.subject || "(tanpa subjek)", date: m.date,
+                 html: m.html || "", text: "", raw: m.data || "", attachments: [] };
+      });
+    }
+    var p = splitAddress(addr.address);
+    return fetchJSON("https://www.1secmail.com/api/v1/?action=readMessage&login=" +
+      encodeURIComponent(p.login) + "&domain=" + encodeURIComponent(p.domain) +
+      "&id=" + encodeURIComponent(id)
+    ).then(function(m){
+      if (!m || !m.id) throw new Error("Pesan sudah tidak ada (mungkin kedaluwarsa).");
+      var atts = (m.attachments || []).map(function(a){
+        return { filename: a.filename,
+                 url: "https://www.1secmail.com/api/v1/?action=download&login=" +
+                      encodeURIComponent(p.login) + "&domain=" + encodeURIComponent(p.domain) +
+                      "&id=" + encodeURIComponent(id) + "&file=" + encodeURIComponent(a.filename) };
+      });
+      return { id: String(m.id), from: m.from || "(tanpa pengirim)",
+               subject: m.subject || "(tanpa subjek)", date: m.date,
+               html: m.htmlBody || "", text: m.textBody || "", raw: "", attachments: atts };
+    });
+  }
+  function loadSecmailDomains(){
+    fetchJSON("https://www.1secmail.com/api/v1/?action=getDomainList", {}, 10000)
+      .then(function(list){
+        if (Array.isArray(list) && list.length) {
+          secmailDomains = list.filter(function(d){ return typeof d === "string" && d.indexOf(".") > 0; });
+          renderDomainSelect();
+        }
+      })
+      .catch(function(){ /* pakai daftar cadangan */ });
+  }
+
+  /* ================= isi pesan: teks aman, OTP, tautan ================= */
+  function htmlToText(html){
+    try {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var junk = doc.querySelectorAll("script,style,head");
+      for (var i = 0; i < junk.length; i++) junk[i].remove();
+      var blocks = doc.querySelectorAll("p,div,br,tr,li,h1,h2,h3,h4");
+      for (var j = 0; j < blocks.length; j++) blocks[j].appendChild(doc.createTextNode("\n"));
+      return (doc.body ? doc.body.textContent : "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    } catch (e) { return ""; }
+  }
+  function rawToText(raw){
+    var idx = raw.indexOf("\n\n");
+    var body = idx >= 0 ? raw.slice(idx + 2) : raw;
+    if (/<[a-z][\s\S]*>/i.test(body)) return htmlToText(body);
+    return body.replace(/=\r?\n/g, "").trim();
+  }
+  function messageText(m){
+    if (m.text && m.text.trim()) return m.text.trim();
+    if (m.html) { var t = htmlToText(m.html); if (t) return t; }
+    if (m.raw) return rawToText(m.raw);
+    return "(Pesan ini tidak punya isi teks.)";
+  }
+  function extractCodes(subject, text){
+    var hay = subject + "\n" + text;
+    var codes = [];
+    var near = /(?:kode|otp|verifikasi|verification|code|pin|token)[^0-9]{0,40}?(\d{4,8})\b/gi;
+    var match;
+    while ((match = near.exec(hay)) && codes.length < 3) {
+      if (codes.indexOf(match[1]) < 0) codes.push(match[1]);
+    }
+    if (!codes.length) {
+      var standalone = /\b(\d{4,8})\b/g;
+      while ((match = standalone.exec(hay)) && codes.length < 3) {
+        var c = match[1];
+        if (/^(19|20)\d\d$/.test(c)) continue;      // abaikan tahun
+        if (codes.indexOf(c) < 0) codes.push(c);
+      }
+    }
+    return codes;
+  }
+  function extractLinks(m, text){
+    var urls = [];
+    function push(u){
+      if (!u) return;
+      u = u.replace(/&amp;/g, "&").trim();
+      if (!/^https?:\/\//i.test(u)) return;
+      if (urls.indexOf(u) < 0 && urls.length < 6) urls.push(u);
+    }
+    if (m.html) {
+      try {
+        var doc = new DOMParser().parseFromString(m.html, "text/html");
+        var anchors = doc.querySelectorAll("a[href]");
+        for (var i = 0; i < anchors.length; i++) push(anchors[i].getAttribute("href"));
+      } catch (e) {}
+    }
+    var found = text.match(/https?:\/\/[^\s<>"')\]]+/g) || [];
+    found.forEach(push);
+    return urls;
+  }
+  function linkHost(u){
+    try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "tautan"; }
+  }
+
+  /* ================= render ================= */
+  function renderStorageBadge(){
+    var label = el.saveBadge.querySelector("[data-scrub-text]");
+    if (storageOK) {
+      el.saveBadge.classList.remove("off");
+      label.textContent = "Riwayat tersimpan di browser ini";
+      el.storageNote.textContent = "Tersimpan otomatis setiap ada alamat baru. Ekspor cadangan sebelum pindah domain, ganti browser, atau menghapus data browser.";
+    } else {
+      el.saveBadge.classList.add("off");
+      label.textContent = "Penyimpanan browser tidak tersedia di sini";
+      el.storageNote.textContent = "Di pratinjau ini browser memblokir penyimpanan, jadi riwayat hanya hidup selama halaman terbuka. Setelah file ini di-hosting di domainmu sendiri, riwayat tersimpan otomatis di browser tiap pengunjung.";
+    }
+  }
+  function renderActive(){
+    var a = current();
+    el.activeAddress.textContent = a ? a.address : "menyiapkan alamat…";
+    el.providerName.textContent = a ? providerLabel(a.provider) : "—";
+  }
+  function renderHistory(){
+    var cur = current();
+    var sorted = state.addresses.slice().sort(function(x, y){ return y.lastUsedAt - x.lastUsedAt; });
+    if (!sorted.length) {
+      el.historyList.innerHTML = '<li class="hist"><div class="addr">Belum ada alamat</div>' +
+        '<div class="meta">Alamat pertamamu akan muncul di sini dan tersimpan.</div></li>';
+      return;
+    }
+    el.historyList.innerHTML = sorted.map(function(a){
+      var isCur = cur && a.id === cur.id;
+      return '<li class="hist' + (isCur ? " current" : "") + '">' +
+        '<div class="addr">' + esc(a.address) + "</div>" +
+        '<div class="meta"><span class="tag">' + esc(providerLabel(a.provider)) + "</span> " +
+          (isCur ? '<span class="tag now">aktif</span> ' : "") +
+          "terakhir dipakai " + esc(timeAgo(new Date(a.lastUsedAt).toISOString())) + "</div>" +
+        '<div class="row">' +
+          (isCur ? "" : '<button class="btn small pine" type="button" data-act="use" data-id="' + esc(a.id) + '">Pakai</button>') +
+          '<button class="btn small" type="button" data-act="copy" data-id="' + esc(a.id) + '">Salin</button>' +
+          '<button class="btn small danger" type="button" data-act="del" data-id="' + esc(a.id) + '" aria-label="Hapus ' + esc(a.address) + ' dari riwayat">Hapus</button>' +
+        "</div></li>";
+    }).join("");
+  }
+  function renderInbox(){
+    var a = current();
+    el.inboxCount.textContent = messages.length + " pesan";
+    if (!messages.length) {
+      el.inboxArea.innerHTML =
+        '<div class="empty"><div class="waiting" aria-hidden="true"><i></i><i></i><i></i></div>' +
+        '<p class="big">Belum ada pesan masuk</p>' +
+        "<p>Kirim e-mail ke <b>" + esc(a ? a.address : "") + "</b> — halaman ini mengecek otomatis tiap 15 detik selama tab terbuka.</p></div>";
+      return;
+    }
+    var seen = (a && a.seen) || [];
+    el.inboxArea.innerHTML = '<ul class="msglist">' + messages.map(function(m){
+      var isRead = seen.indexOf(m.id) >= 0;
+      var initial = (m.from || "?").replace(/^[^A-Za-z0-9]+/, "").charAt(0).toUpperCase() || "?";
+      return '<li><button class="msg' + (isRead ? " read" : "") + '" type="button" data-msg="' + esc(m.id) + '">' +
+        '<span class="avatar" aria-hidden="true">' + esc(initial) + "</span>" +
+        '<span class="body"><span class="from">' + esc(m.from) + '</span><br>' +
+        '<span class="subject">' + esc(m.subject) + "</span></span>" +
+        (isRead ? "" : '<span class="unread" aria-label="belum dibaca"></span>') +
+        '<span class="when">' + esc(timeAgo(m.date)) + "</span>" +
+        "</button></li>";
+    }).join("") + "</ul>";
+  }
+  function setStatus(kind, text){
+    el.statusDot.className = "pulse" + (kind === "busy" ? " busy" : kind === "err" ? " err" : "");
+    el.statusText.textContent = text;
+  }
+  function renderAll(){ renderStorageBadge(); renderActive(); renderHistory(); renderInbox(); }
+
+  /* ================= inbox flow ================= */
+  function refreshInbox(manual){
+    var a = current();
+    if (!a || fetching) return;
+    fetching = true;
+    setStatus("busy", "Mengecek kotak masuk…");
+    el.refreshNow.disabled = true;
+    listMessages(a).then(function(list){
+      fetching = false;
+      el.refreshNow.disabled = false;
+      el.inboxError.classList.remove("show");
+      el.lastChecked.textContent = fmtClock(Date.now());
+      setStatus("ok", "Kotak masuk terhubung");
+      var ids = list.map(function(m){ return m.id; });
+      if (knownIds) {
+        var fresh = ids.filter(function(id){ return knownIds.indexOf(id) < 0; });
+        if (fresh.length) toast(fresh.length + " pesan baru masuk.");
+      }
+      knownIds = ids;
+      messages = list;
+      if (openMessageId && ids.indexOf(openMessageId) < 0) closeMessage();
+      renderInbox();
+    }).catch(function(err){
+      fetching = false;
+      el.refreshNow.disabled = false;
+      setStatus("err", "Gagal menghubungi penyedia");
+      el.inboxErrorText.textContent =
+        "Tidak bisa mengambil pesan dari " + providerLabel(a.provider) +
+        " saat ini (" + (err && err.message ? err.message : "jaringan") +
+        "). Alamat dan riwayatmu tetap aman — coba lagi sebentar lagi" +
+        (a.provider === "1secmail" ? ", atau pakai alamat Maildrop." : ".");
+      el.inboxError.classList.add("show");
+      if (manual) toast("Gagal mengecek kotak masuk.");
+    });
+  }
+  function startPolling(){
+    stopPolling();
+    if (!state.autoRefresh) return;
+    pollTimer = setInterval(function(){
+      if (!document.hidden) refreshInbox(false);
+    }, 15000);
+  }
+  function stopPolling(){ if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+  function closeMessage(){
+    openMessageId = null;
+    el.msgView.hidden = true;
+    el.msgContent.innerHTML = "";
+    el.inboxArea.hidden = false;
+  }
+  function openMessage(id){
+    var a = current();
+    if (!a) return;
+    openMessageId = id;
+    el.inboxArea.hidden = true;
+    el.msgView.hidden = false;
+    el.msgContent.innerHTML = '<div class="empty"><p class="big">Membuka pesan…</p></div>';
+    readMessage(a, id).then(function(m){
+      if (openMessageId !== id) return;
+      if (!a.seen) a.seen = [];
+      if (a.seen.indexOf(id) < 0) { a.seen.push(id); if (a.seen.length > 100) a.seen.splice(0, a.seen.length - 100); }
+      saveState();
+      var text = messageText(m);
+      var codes = extractCodes(m.subject, text);
+      var links = extractLinks(m, text);
+      var html = "<h3>" + esc(m.subject) + "</h3>" +
+        '<p class="fromline">Dari <b>' + esc(m.from) + "</b> · " + esc(fmtDate(m.date)) +
+        " · ke " + esc(a.address) + "</p>";
+      if (codes.length) {
+        html += '<div class="otpbox"><p>Kode terdeteksi — ketuk untuk menyalin</p><div class="otpchips">' +
+          codes.map(function(c){
+            return '<button class="otpchip" type="button" data-code="' + esc(c) + '">' + esc(c) + "</button>";
+          }).join("") + "</div></div>";
+      }
+      if (links.length) {
+        html += '<div class="links">' + links.map(function(u){
+          return '<a class="btn small" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Buka tautan · ' + esc(linkHost(u)) + "</a>";
+        }).join("") + "</div>";
+      }
+      html += '<div class="msgbody">' + esc(text) + "</div>";
+      if (m.attachments && m.attachments.length) {
+        html += '<div class="links" style="margin-top:14px">' + m.attachments.map(function(att){
+          return '<a class="btn small" href="' + esc(att.url) + '" target="_blank" rel="noopener">Lampiran: ' + esc(att.filename) + "</a>";
+        }).join("") + "</div>";
+      }
+      html += '<div class="actions">' +
+        '<button class="btn small" type="button" data-act="copybody">Salin isi pesan</button>' +
+        (a.provider === "maildrop"
+          ? '<button class="btn small danger" type="button" data-act="delmsg">Hapus pesan ini</button>' : "") +
+        "</div>";
+      el.msgContent.innerHTML = html;
+      el.msgContent.querySelectorAll("[data-code]").forEach(function(btn){
+        btn.addEventListener("click", function(){ copyText(btn.getAttribute("data-code"), "Kode " + btn.getAttribute("data-code") + " tersalin."); });
+      });
+      var copyBtn = el.msgContent.querySelector('[data-act="copybody"]');
+      if (copyBtn) copyBtn.addEventListener("click", function(){ copyText(text, "Isi pesan tersalin."); });
+      var delBtn = el.msgContent.querySelector('[data-act="delmsg"]');
+      if (delBtn) delBtn.addEventListener("click", function(){
+        delBtn.disabled = true;
+        maildropQuery("mutation($m:String!,$id:String!){ delete(mailbox:$m,id:$id) }",
+          { m: splitAddress(a.address).login, id: id })
+          .then(function(){
+            messages = messages.filter(function(x){ return x.id !== id; });
+            knownIds = messages.map(function(x){ return x.id; });
+            closeMessage(); renderInbox(); toast("Pesan dihapus.");
+          })
+          .catch(function(){ delBtn.disabled = false; toast("Gagal menghapus pesan."); });
+      });
+      renderInbox();
+      el.msgView.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }).catch(function(err){
+      if (openMessageId !== id) return;
+      el.msgContent.innerHTML = '<div class="empty"><p class="big">Pesan tidak bisa dibuka</p><p>' +
+        esc(err && err.message ? err.message : "Terjadi kesalahan.") + "</p></div>";
+    });
+  }
+
+  /* ================= form penyedia ================= */
+  function renderDomainSelect(){
+    var prev = el.domainSelect.value;
+    el.domainSelect.innerHTML = secmailDomains.map(function(d){
+      return '<option value="' + esc(d) + '">@' + esc(d) + "</option>";
+    }).join("");
+    if (prev && secmailDomains.indexOf(prev) >= 0) el.domainSelect.value = prev;
+  }
+  function selectProvider(p){
+    selectedProvider = p;
+    el.provMaildrop.setAttribute("aria-pressed", p === "maildrop" ? "true" : "false");
+    el.provSecmail.setAttribute("aria-pressed", p === "1secmail" ? "true" : "false");
+    el.domainSuffix.hidden = p !== "maildrop";
+    el.domainSelect.hidden = p !== "1secmail";
+    el.providerHint.textContent = p === "maildrop"
+      ? "Nama custom yang gampang ditebak (mis. namamu sendiri) berarti orang lain bisa ikut membuka kotak masuknya. Untuk OTP, lebih aman pakai alamat acak."
+      : "Domain 1SecMail berganti-ganti; kalau satu domain ditolak situs tujuan, buat alamat acak di domain lain. Pesannya kedaluwarsa ±1 jam.";
+    hideFormError();
+  }
+  function showFormError(msg){ el.formError.textContent = msg; el.formError.classList.add("show"); }
+  function hideFormError(){ el.formError.textContent = ""; el.formError.classList.remove("show"); }
+
+  el.provMaildrop.addEventListener("click", function(){ selectProvider("maildrop"); });
+  el.provSecmail.addEventListener("click", function(){ selectProvider("1secmail"); loadSecmailDomains(); });
+  el.customForm.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    hideFormError();
+    var raw = el.customName.value.trim().toLowerCase();
+    if (!raw) { showFormError("Isi dulu nama alamatnya, atau klik Acak."); return; }
+    var provider = selectedProvider, name = raw, domain = null;
+    if (raw.indexOf("@") >= 0) {
+      var parts = splitAddress(raw);
+      name = parts.login; domain = parts.domain;
+      if (domain === "maildrop.cc") provider = "maildrop";
+      else if (secmailDomains.indexOf(domain) >= 0) provider = "1secmail";
+      else { showFormError("Domain @" + domain + " tidak didukung di sini. Pakai @maildrop.cc atau domain 1SecMail."); return; }
+    }
+    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(name)) {
+      showFormError("Nama alamat: 3–40 karakter, huruf kecil, angka, titik, strip, atau garis bawah, diawali huruf/angka.");
+      return;
+    }
+    if (!domain) domain = provider === "maildrop" ? "maildrop.cc" : (el.domainSelect.value || secmailDomains[0]);
+    var address = name + "@" + domain;
+    selectProvider(provider);
+    addAddress(provider, address, true);
+    el.customName.value = "";
+    closeMessage(); messages = []; knownIds = null;
+    renderAll(); refreshInbox(true);
+    toast("Sekarang memakai " + address);
+  });
+  el.randomHere.addEventListener("click", function(){ makeRandom(selectedProvider); });
+  el.randomAddress.addEventListener("click", function(){
+    var a = current();
+    makeRandom(a ? a.provider : "maildrop");
+  });
+
+  /* ================= aksi utama ================= */
+  el.copyAddress.addEventListener("click", function(){
+    var a = current();
+    if (a) copyText(a.address, "Alamat tersalin: " + a.address);
+  });
+  el.refreshNow.addEventListener("click", function(){ refreshInbox(true); });
+  el.refreshInbox.addEventListener("click", function(){ refreshInbox(true); });
+  el.retryInbox.addEventListener("click", function(){ refreshInbox(true); });
+  el.autoRefresh.addEventListener("change", function(){
+    state.autoRefresh = el.autoRefresh.checked;
+    saveState(); startPolling();
+    toast(state.autoRefresh ? "Cek otomatis aktif (tiap 15 detik)." : "Cek otomatis mati.");
+  });
+  el.inboxArea.addEventListener("click", function(ev){
+    var btn = ev.target.closest ? ev.target.closest("[data-msg]") : null;
+    if (btn) openMessage(btn.getAttribute("data-msg"));
+  });
+  el.backToInbox.addEventListener("click", closeMessage);
+
+  el.historyList.addEventListener("click", function(ev){
+    var btn = ev.target.closest ? ev.target.closest("[data-act]") : null;
+    if (!btn) return;
+    var id = btn.getAttribute("data-id"), act = btn.getAttribute("data-act");
+    var target = null;
+    state.addresses.forEach(function(a){ if (a.id === id) target = a; });
+    if (!target) return;
+    if (act === "use") activateAddress(id);
+    else if (act === "copy") copyText(target.address, "Alamat tersalin: " + target.address);
+    else if (act === "del") {
+      var wasCurrent = current() && current().id === id;
+      state.addresses = state.addresses.filter(function(a){ return a.id !== id; });
+      if (wasCurrent) {
+        state.currentId = state.addresses.length ? state.addresses[0].id : null;
+        if (!state.addresses.length) {
+          addAddress("maildrop", randomName() + "@maildrop.cc", true);
+        }
+        closeMessage(); messages = []; knownIds = null;
+        saveState(); renderAll(); refreshInbox(true);
+      } else { saveState(); renderHistory(); }
+      toast("Dihapus dari riwayat: " + target.address);
+    }
+  });
+
+  /* ekspor / impor / hapus riwayat */
+  el.exportHistory.addEventListener("click", function(){
+    var payload = {
+      app: "email-temporer-hosting", version: 1, exportedAt: new Date().toISOString(),
+      addresses: state.addresses, currentId: state.currentId
+    };
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+                 "cadangan-riwayat-email-temporer.json");
+    toast("Cadangan riwayat diunduh. Simpan baik-baik — isinya alamat-alamatmu.");
+  });
+  el.importHistory.addEventListener("click", function(){ el.importFile.click(); });
+  el.importFile.addEventListener("change", function(){
+    var file = el.importFile.files && el.importFile.files[0];
+    el.importFile.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var data = JSON.parse(String(reader.result));
+        var list = Array.isArray(data) ? data : data.addresses;
+        if (!Array.isArray(list)) throw new Error("format");
+        var added = 0;
+        list.forEach(function(item){
+          if (!item || typeof item.address !== "string") return;
+          var provider = item.provider === "1secmail" ? "1secmail" : "maildrop";
+          var address = item.address.trim().toLowerCase();
+          if (!/^[a-z0-9][a-z0-9._-]{2,39}@[a-z0-9.-]+\.[a-z]{2,}$/.test(address)) return;
+          var exists = state.addresses.some(function(a){
+            return a.provider === provider && a.address === address;
+          });
+          if (exists) return;
+          state.addresses.push({
+            id: uid(), provider: provider, address: address,
+            createdAt: item.createdAt || Date.now(),
+            lastUsedAt: item.lastUsedAt || Date.now(),
+            seen: Array.isArray(item.seen) ? item.seen.slice(0, 100) : []
+          });
+          added++;
+        });
+        if (state.addresses.length > 50) state.addresses.length = 50;
+        saveState(); renderAll();
+        toast(added ? added + " alamat berhasil diimpor ke riwayat." : "Tidak ada alamat baru di file itu.");
+      } catch (e) {
+        toast("File cadangan tidak bisa dibaca. Pastikan file JSON hasil Ekspor dari halaman ini.");
+      }
+    };
+    reader.readAsText(file);
+  });
+  var clearArmed = false, clearTimer = null;
+  el.clearHistory.addEventListener("click", function(){
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearHistory.querySelector("span").textContent = "Yakin? Klik lagi";
+      clearTimer = setTimeout(function(){
+        clearArmed = false;
+        el.clearHistory.querySelector("span").textContent = "Hapus semua";
+      }, 4000);
+      return;
+    }
+    clearTimeout(clearTimer); clearArmed = false;
+    el.clearHistory.querySelector("span").textContent = "Hapus semua";
+    state.addresses = []; state.currentId = null;
+    addAddress("maildrop", randomName() + "@maildrop.cc", true);
+    closeMessage(); messages = []; knownIds = null;
+    saveState(); renderAll(); refreshInbox(true);
+    toast("Riwayat dibersihkan. Alamat acak baru sudah disiapkan.");
+  });
+
+  /* ================= unduh website (bersih, tanpa data pengguna) ================= */
+  function downloadSite(){
+    var clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll("[data-scrub]").forEach(function(n){ n.innerHTML = ""; n.classList.remove("show"); });
+    clone.querySelectorAll("[data-scrub-text]").forEach(function(n){ n.textContent = "—"; });
+    var addr = clone.querySelector("[data-scrub-address]");
+    if (addr) addr.textContent = "menyiapkan alamat…";
+    var badgeLabel = clone.querySelector("#saveBadge [data-scrub-text]");
+    if (badgeLabel) badgeLabel.textContent = "Memeriksa penyimpanan…";
+    var note = clone.querySelector("#storageNote");
+    if (note) note.textContent = "";
+    var count = clone.querySelector("#inboxCount");
+    if (count) count.textContent = "0 pesan";
+    var status = clone.querySelector("#statusText");
+    if (status) status.textContent = "Menyiapkan…";
+    clone.querySelectorAll("input").forEach(function(n){
+      n.removeAttribute("value");
+      if (n.type === "checkbox") n.setAttribute("checked", "");
+    });
+    clone.querySelectorAll("select").forEach(function(n){ n.selectedIndex = 0; });
+    var view = clone.querySelector("#msgView");
+    if (view) view.setAttribute("hidden", "");
+    var area = clone.querySelector("#inboxArea");
+    if (area) { area.removeAttribute("hidden"); area.innerHTML = '<div class="empty"><p class="big">Menyiapkan kotak masuk…</p></div>'; }
+    var err = clone.querySelector("#inboxError");
+    if (err) err.classList.remove("show");
+    var html = "<!doctype html>\n" + clone.outerHTML + "\n";
+    downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), "index.html");
+    toast("index.html diunduh — bersih, tanpa riwayatmu. Tinggal unggah ke hosting.");
+  }
+  $("downloadTop").addEventListener("click", downloadSite);
+  $("downloadGuide").addEventListener("click", downloadSite);
+
+  /* ================= mulai ================= */
+  if (!state.addresses.length) {
+    addAddress("maildrop", randomName() + "@maildrop.cc", true);
+  } else if (!current()) {
+    state.currentId = state.addresses[0].id;
+    saveState();
+  }
+  el.autoRefresh.checked = state.autoRefresh;
+  renderDomainSelect();
+  selectProvider(current() && current().provider === "1secmail" ? "1secmail" : "maildrop");
+  renderAll();
+  refreshInbox(false);
+  startPolling();
+  loadSecmailDomains();
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden && state.autoRefresh) refreshInbox(false);
+  });
+})();
+</script>
+</body>
+</html>
